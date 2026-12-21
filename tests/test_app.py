@@ -1,0 +1,62 @@
+import json
+import os
+import subprocess
+import time
+import unittest
+import uuid
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from database import connect, initialize
+
+
+def request(path, **data):
+    body = json.dumps(data).encode() if data else None
+    req = Request("http://127.0.0.1:3131/api/" + path, body,
+                  {"Content-Type": "application/json"})
+    try:
+        with urlopen(req, timeout=20) as response:
+            return json.load(response)
+    except HTTPError as exc:
+        if exc.code != 400:
+            raise
+        return json.load(exc)
+
+
+class BookingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        name = "Test_" + uuid.uuid4().hex
+        initialize(name)
+        cls.addClassCleanup(cls.drop_database, name)
+        process = subprocess.Popen(["node", "server.js"],
+                                   env=dict(os.environ, PORT="3131", DB_NAME=name))
+        cls.addClassCleanup(process.wait)
+        cls.addClassCleanup(process.terminate)
+        for _ in range(50):
+            if process.poll() is not None:
+                raise RuntimeError("Test server failed to start")
+            try:
+                with urlopen("http://127.0.0.1:3131/") as response:
+                    break
+            except OSError:
+                time.sleep(.1)
+        else:
+            raise RuntimeError("Test server unavailable")
+        cls.name = name
+
+    @staticmethod
+    def drop_database(name):
+        with connect("master", True) as db:
+            db.cursor().execute(f"DROP DATABASE [{name}]")
+
+    def test_schema(self):
+        initialize(self.name)
+        with connect(self.name) as db:
+            cur = db.cursor()
+            cur.execute("SELECT COUNT(*) AS n FROM sys.tables WHERE name IN ('Bookings','Orders')")
+            self.assertEqual(cur.fetchone()["n"], 2)
+
+    def test_quantity(self):
+        for value in ["0", "-1", "1.0001", ""]:
+            self.assertIn("error", request("bookings", qty=value, party="ABC", item="Bar"))

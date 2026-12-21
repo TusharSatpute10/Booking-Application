@@ -1,0 +1,15 @@
+{
+  "name": "icon-steel-bookings",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "java com.sun.tools.javac.Main -d build Quantity.java && esbuild src/app.jsx --bundle --minify --outfile=public/app.js",
+    "start": "npm run build && node server.js",
+    "test": "python3 -m unittest discover -s tests"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
