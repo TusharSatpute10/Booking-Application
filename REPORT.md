@@ -12,3 +12,7 @@ The scope comes from both pages of task.pdf. Each phase has a check before the n
 ## Phase 1 · Passed
 
 SQL Server 2022 created both tables and their relationship. Running setup again preserved them. The JavaScript server and Java validator rejected zero, negative, blank and over-precision quantities. Both automated checks passed.
+
+## Phase 2 · Passed
+
+The form fills in today’s date and assigns an ID on save. Chromium blocked missing fields and confirmed BK-101. Three automated tests passed, including checks for distinct IDs and saved party, material, date and decimal quantity.

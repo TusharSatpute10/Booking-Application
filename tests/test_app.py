@@ -60,3 +60,17 @@ class BookingTests(unittest.TestCase):
     def test_quantity(self):
         for value in ["0", "-1", "1.0001", ""]:
             self.assertIn("error", request("bookings", qty=value, party="ABC", item="Bar"))
+
+    def test_booking(self):
+        data = dict(party="A & B's", item="Steel", qty="10.125", date="2026-05-12")
+        for key in ["party", "item", "date"]:
+            self.assertIn("error", request("bookings", **{**data, key: " "}))
+        first = request("bookings", **data)["id"]
+        second = request("bookings", **data)["id"]
+        self.assertGreater(second, first)
+        with connect(self.name) as db:
+            cur = db.cursor()
+            cur.execute("SELECT * FROM dbo.Bookings WHERE id=%s", (first,))
+            row = cur.fetchone()
+            self.assertEqual((row["party"], row["item"], str(row["qty"]), str(row["booked_on"])),
+                             tuple(data.values()))

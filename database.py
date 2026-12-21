@@ -31,7 +31,42 @@ def initialize(name):
         db.commit()
 
 
+def field(data, key, limit=200, required=True):
+    value = data.get(key, "")
+    if not isinstance(value, str) or (required and not value.strip()):
+        raise ValueError(f"Enter a valid {key}.")
+    value = value.strip()
+    if len(value.encode("utf-16-le")) > limit:
+        raise ValueError(f"Use at most {limit} characters for {key}.")
+    return value
+
+
+def entry_date(data):
+    try:
+        return date.fromisoformat(data.get("date", date.today().isoformat())).isoformat()
+    except (TypeError, ValueError):
+        raise ValueError("Choose a valid date.") from None
+
+
+def booking(cur, data):
+    cur.execute("""
+        INSERT dbo.Bookings (party, item, qty, booked_on)
+        OUTPUT inserted.id
+        VALUES (%s, %s, %s, %s)
+    """, (field(data, "party"), field(data, "item"), Decimal(data["qty"]), entry_date(data)))
+    return {"id": cur.fetchone()["id"]}
+
+
 if __name__ == "__main__":
     name = os.getenv("DB_NAME", "IconSteel")
     if sys.argv[1] == "init":
         initialize(name)
+    else:
+        try:
+            action = {"booking": booking}[sys.argv[1]]
+            with connect(name) as db:
+                result = action(db.cursor(), json.load(sys.stdin))
+                db.commit()
+            print(json.dumps(result, default=str))
+        except ValueError as error:
+            print(json.dumps({"error": str(error)}))
