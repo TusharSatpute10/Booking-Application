@@ -1,7 +1,0 @@
-.git
-.venv
-.env*
-node_modules
-build
-public/app.js
-__pycache__
