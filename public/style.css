@@ -20,3 +20,65 @@ h2{margin:0;font-size:21px}
 .info{display:grid;gap:6px;padding:16px;border-radius:8px;background:#f2f6fb;font-size:14px}
 .info div{display:flex;justify-content:space-between;gap:10px}
 .info strong{overflow-wrap:anywhere;text-align:right}
+main,.bar header{width:min(1160px,92%);margin:auto}
+.bar{color:white;background:#102844}
+.bar header{height:72px}
+.brand,.date,.actions,button,h2,.card,.symbol{display:flex;align-items:center;gap:10px}
+.brand{font-weight:850;letter-spacing:1.2px;font-size:20px}
+.date{font-size:14px;color:#d7e4f4}
+.heading{margin:34px 0 24px}
+h1{margin:0;font-size:clamp(26px,3vw,32px);letter-spacing:-1px}
+button{justify-content:center;font-size:14px;background:#175ec6;gap:8px}
+.secondary{background:white;border:1px solid #ced8e4;color:#193d69}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card,.records{background:white;border:1px solid #dee5ee;box-shadow:0 2px 4px #1f395506;border-radius:14px}
+.card{padding:24px;gap:18px;color:#55677b;font-weight:500}
+.card strong{display:block;color:#132942;font-size:32px;line-height:1.25;margin-top:4px;overflow-wrap:anywhere;letter-spacing:-.7px}
+.symbol{width:54px;height:54px;flex:none;justify-content:center;border-radius:14px;background:#e7f1ff;color:#1965ce}
+.ordered .symbol,.Completed{background:#dff7ee;color:#087558}
+.pending .symbol,.Pending{background:#fff2d9;color:#a65b02}
+.Partial{background:#e7f1ff;color:#155eb3}
+.records{margin:24px 0;overflow:hidden}
+.records h2{padding:19px 22px;font-size:18px;letter-spacing:-.35px}
+.records svg{color:#3265a4}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{border-top:1px solid #e4eaf1;padding:16px 22px;overflow-wrap:anywhere}
+th{background:#f8fafd;color:#53657a;font-size:13px;white-space:nowrap;padding-block:12px;font-weight:600}
+td:first-child,td[data-label="Pending qty"]{font-weight:600}
+td:first-child,td[data-label="Booking ID"],td:last-child{white-space:nowrap}
+td span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;font-weight:600;border-radius:20px;font-size:12px}
+td span:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.empty{text-align:center;padding:30px 12px;color:#64758b;border-top:1px solid #e4eaf1;font-size:14px}
+.empty strong{display:block;color:#314760;margin-bottom:4px;font-size:15px}
+[role=status]{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#133451;color:white;box-shadow:0 5px 16px #10284422;padding:12px 20px;border-radius:10px;white-space:nowrap}
+@media(max-width:950px){
+  th,td{padding:12px}
+  .card{padding:16px;gap:12px}
+  .symbol{width:40px;height:40px}
+  .cards{gap:10px}
+}
+@media(max-width:760px){
+  .heading{align-items:start;flex-direction:column;gap:14px;margin:22px 0 16px}
+  .bar header{height:62px}
+  .actions{width:100%}
+  .actions button{flex:1;padding-inline:4px}
+  .date{font-size:12px;gap:5px}
+  .brand{font-size:16px;gap:5px}
+  .card{display:block;padding:12px;font-size:12px}
+  .card strong{font-size:22px}
+  .symbol{margin-bottom:10px;width:32px;height:32px;border-radius:9px}
+  .symbol svg{width:19px}
+  .cards{gap:6px}
+  .records{margin:16px 0}
+  .records h2{padding:14px 16px}
+  table,tbody,tr{display:block}
+  thead{display:none}
+  tr{padding:10px 16px;border-top:1px solid #dee5ee}
+  td{display:flex;justify-content:space-between;text-align:right;align-items:center;gap:20px;padding:5px 0;border:0}
+  td:before{content:attr(data-label);color:#65758a;font-weight:400;white-space:nowrap}
+}
+@media(max-width:480px){
+  .card{padding:10px 7px;font-size:11px}
+  .card strong{font-size:20px}
+}

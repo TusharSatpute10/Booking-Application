@@ -95,3 +95,16 @@ class BookingTests(unittest.TestCase):
             cur = db.cursor()
             cur.execute("SELECT remarks FROM dbo.Orders WHERE booking_id=%s", (int(key),))
             self.assertEqual(cur.fetchall(), [{"remarks": "MH 01"}]*2)
+
+    def test_dashboard(self):
+        from decimal import Decimal
+        before = request("dashboard")["totals"]
+        key = request("bookings", party="ABC", item="Coil", qty="40.125")["id"]
+        for qty in ["1.125", "20"]:
+            self.assertIn("id", request("orders", booking=str(key), qty=qty, date="2026-02-18"))
+        data = request("dashboard")
+        for field, delta in zip(("booked", "ordered", "pending"), ("40.125", "21.125", "19")):
+            self.assertEqual(Decimal(data["totals"][field]) - Decimal(before[field]), Decimal(delta))
+        self.assertEqual(data["bookings"][0]["pending"], "19.000")
+        self.assertEqual(data["orders"][0]["date"], "2026-02-18")
+        self.assertEqual(data["orders"][0]["booking"], key)

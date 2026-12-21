@@ -20,3 +20,13 @@ The form fills in today’s date and assigns an ID on save. Chromium blocked mis
 ## Phase 3 · Passed
 
 The order form shows pending bookings and fills in the party, item and balance. Chromium blocked 101 against 100 and showed 60 remaining after ordering 40. The four automated tests passed. Two simultaneous orders for the last 60 produced one success and one rejection. No quantity remained, and the remarks were saved.
+
+## Phase 4 · Passed
+
+The three cards and both tables updated after each save. With two bookings and three orders, the dashboard showed 1,350.125 booked, 350.125 ordered and 1,000 pending. The browser showed Pending, Partial and Completed at the right stages. A completed booking disappeared from the order dropdown. Reloading preserved the data.
+
+Chromium checks passed at 1,280 and 390 pixels wide. On a phone each row stacks with field labels. All five automated SQL Server and API tests passed.
+
+## Implementation choices
+
+The PDF specifies positive quantities without a unit or precision. The app uses up to 15 whole digits and three decimal places. SQL Server assigns IDs on save, starting at BK-101 and OR-101. Browser checks used a separate database, so the application starts empty.
