@@ -47,14 +47,14 @@ class BookingTests(unittest.TestCase):
 
     @staticmethod
     def drop_database(name):
-        with connect("master", True) as db:
-            db.cursor().execute(f"DROP DATABASE [{name}]")
+        with connect(autocommit=True) as db:
+            db.cursor().execute(f"DROP DATABASE `{name}`")
 
     def test_schema(self):
         initialize(self.name)
         with connect(self.name) as db:
-            cur = db.cursor()
-            cur.execute("SELECT COUNT(*) AS n FROM sys.tables WHERE name IN ('Bookings','Orders')")
+            cur = db.cursor(dictionary=True)
+            cur.execute("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND LOWER(table_name) IN ('bookings','orders')")
             self.assertEqual(cur.fetchone()["n"], 2)
 
     def test_quantity(self):
@@ -69,8 +69,8 @@ class BookingTests(unittest.TestCase):
         second = request("bookings", **data)["id"]
         self.assertGreater(second, first)
         with connect(self.name) as db:
-            cur = db.cursor()
-            cur.execute("SELECT * FROM dbo.Bookings WHERE id=%s", (first,))
+            cur = db.cursor(dictionary=True)
+            cur.execute("SELECT * FROM Bookings WHERE id=%s", (first,))
             row = cur.fetchone()
             self.assertEqual((row["party"], row["item"], str(row["qty"]), str(row["booked_on"])),
                              tuple(data.values()))
@@ -92,8 +92,8 @@ class BookingTests(unittest.TestCase):
         booking = next(b for b in dashboard["bookings"] if str(b["id"]) == key)
         self.assertEqual(booking["pending"], "0.000")
         with connect(self.name) as db:
-            cur = db.cursor()
-            cur.execute("SELECT remarks FROM dbo.Orders WHERE booking_id=%s", (int(key),))
+            cur = db.cursor(dictionary=True)
+            cur.execute("SELECT remarks FROM Orders WHERE booking_id=%s", (int(key),))
             self.assertEqual(cur.fetchall(), [{"remarks": "MH 01"}]*2)
 
     def test_dashboard(self):

@@ -4,14 +4,14 @@ The scope comes from both pages of task.pdf. Each phase has a check before the n
 
 | Phase | Work | Check |
 | --- | --- | --- |
-| 1 | Set up SQL Server and the three backend languages | Create the tables twice safely and reject invalid quantities |
+| 1 | Set up MySQL and the three backend languages | Create the tables twice safely and reject invalid quantities |
 | 2 | Save a booking with its own ID | Check required fields, today’s date and saved data |
 | 3 | Place orders against available bookings | Try partial, excessive, concurrent and final orders |
 | 4 | Show totals, bookings and orders | Verify both tables and totals through the browser on desktop and mobile |
 
 ## Phase 1 · Passed
 
-SQL Server 2022 created both tables and their relationship. Running setup again preserved them. The JavaScript server and Java validator rejected zero, negative, blank and over-precision quantities. Both automated checks passed.
+MySQL 8.0 created both tables and their relationship. Running setup again preserved them. The JavaScript server and Java validator rejected zero, negative, blank and over-precision quantities. Both automated checks passed.
 
 ## Phase 2 · Passed
 
@@ -25,8 +25,8 @@ The order form shows pending bookings and fills in the party, item and balance. 
 
 The three cards and both tables updated after each save. With two bookings and three orders, the dashboard showed 1,350.125 booked, 350.125 ordered and 1,000 pending. The browser showed Pending, Partial and Completed at the right stages. A completed booking disappeared from the order dropdown. Reloading preserved the data.
 
-Chromium checks passed at 1,280 and 390 pixels wide. On a phone each row stacks with field labels. All five automated SQL Server and API tests passed.
+Chromium checks passed at 1,280 and 390 pixels wide. On a phone each row stacks with field labels. All five automated MySQL and API tests passed.
 
 ## Implementation choices
 
-The PDF specifies positive quantities without a unit or precision. The app uses up to 15 whole digits and three decimal places. SQL Server assigns IDs on save, starting at BK-101 and OR-101. Browser checks used a separate database, so the application starts empty.
+The PDF specifies positive quantities without a unit or precision. The app uses up to 15 whole digits and three decimal places. MySQL assigns IDs on save, starting at BK-101 and OR-101. Browser checks used a separate database, so the application starts empty.

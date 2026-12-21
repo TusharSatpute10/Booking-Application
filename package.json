@@ -5,7 +5,7 @@
   "scripts": {
     "build": "java com.sun.tools.javac.Main -d build Quantity.java && esbuild src/app.jsx --bundle --minify --outfile=public/app.js",
     "start": "npm run build && node server.js",
-    "test": "python3 -m unittest discover -s tests"
+    "test": "python -m unittest discover -s tests"
   },
   "dependencies": {
     "esbuild": "^0.28.2",

@@ -58,7 +58,7 @@ createServer(async (req, res) => {
       if (error) return reply(400, { error });
       body.qty = qty;
     }
-    const result = JSON.parse(await run('python3', ['database.py', action], JSON.stringify(body)));
+    const result = JSON.parse(await run(process.platform === 'win32' ? 'python' : 'python3', ['database.py', action], JSON.stringify(body)));
     reply(result.error ? 400 : 200, result);
   } catch (err) {
     console.error(err);
