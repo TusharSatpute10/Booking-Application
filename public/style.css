@@ -17,3 +17,6 @@ h2{margin:0;font-size:21px}
 .close{background:transparent;color:#506076;font-size:26px;padding:0 6px}
 [role=alert]{color:#af2727;font-weight:600}
 @media(max-width:460px){.pair{display:grid;grid-template-columns:1fr}}
+.info{display:grid;gap:6px;padding:16px;border-radius:8px;background:#f2f6fb;font-size:14px}
+.info div{display:flex;justify-content:space-between;gap:10px}
+.info strong{overflow-wrap:anywhere;text-align:right}

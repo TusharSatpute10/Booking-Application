@@ -74,3 +74,24 @@ class BookingTests(unittest.TestCase):
             row = cur.fetchone()
             self.assertEqual((row["party"], row["item"], str(row["qty"]), str(row["booked_on"])),
                              tuple(data.values()))
+
+    def test_orders(self):
+        key = str(request("bookings", party="Steel Co", item="Bar", qty="100")["id"])
+        def place(qty):
+            return request("orders", booking=key, qty=qty, remarks="MH 01")
+        self.assertIn("error", request("orders", booking="999999", qty="1"))
+        self.assertIn("error", place("0"))
+        self.assertIn("id", place("40"))
+        self.assertIn("60", place("61")["error"])
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(place, ["60", "60"]))
+        self.assertEqual(sum("id" in r for r in results), 1)
+        self.assertIn("error", place("1"))
+        dashboard = request("dashboard")
+        booking = next(b for b in dashboard["bookings"] if str(b["id"]) == key)
+        self.assertEqual(booking["pending"], "0.000")
+        with connect(self.name) as db:
+            cur = db.cursor()
+            cur.execute("SELECT remarks FROM dbo.Orders WHERE booking_id=%s", (int(key),))
+            self.assertEqual(cur.fetchall(), [{"remarks": "MH 01"}]*2)

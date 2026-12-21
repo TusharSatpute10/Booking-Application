@@ -16,3 +16,7 @@ SQL Server 2022 created both tables and their relationship. Running setup again 
 ## Phase 2 · Passed
 
 The form fills in today’s date and assigns an ID on save. Chromium blocked missing fields and confirmed BK-101. Three automated tests passed, including checks for distinct IDs and saved party, material, date and decimal quantity.
+
+## Phase 3 · Passed
+
+The order form shows pending bookings and fills in the party, item and balance. Chromium blocked 101 against 100 and showed 60 remaining after ordering 40. The four automated tests passed. Two simultaneous orders for the last 60 produced one success and one rejection. No quantity remained, and the remarks were saved.

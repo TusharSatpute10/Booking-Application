@@ -57,13 +57,59 @@ def booking(cur, data):
     return {"id": cur.fetchone()["id"]}
 
 
+def order(cur, data):
+    key = data.get("booking")
+    if not isinstance(key, str) or not re.fullmatch(r"[1-9][0-9]{0,9}", key):
+        raise ValueError("Select a booking.")
+
+    # Lock the booking until commit so competing orders see the latest balance.
+    cur.execute("SELECT qty FROM dbo.Bookings WITH (UPDLOCK, HOLDLOCK) WHERE id=%s", (int(key),))
+    row = cur.fetchone()
+    if not row:
+        raise ValueError("Booking not found.")
+    cur.execute("SELECT SUM(qty) AS total FROM dbo.Orders WHERE booking_id=%s", (int(key),))
+    pending = row["qty"] - (cur.fetchone()["total"] or 0)
+    qty = Decimal(data["qty"])
+    if qty > pending:
+        raise ValueError(f"Order exceeds pending quantity. Only {pending:f} remaining.")
+    cur.execute("""
+        INSERT dbo.Orders (booking_id, qty, ordered_on, remarks)
+        OUTPUT inserted.id VALUES (%s, %s, %s, %s)
+    """, (int(key), qty, entry_date(data), field(data, "remarks", 500, False) or None))
+    return {"id": cur.fetchone()["id"]}
+
+
+def dashboard(cur, data):
+    cur.execute("""
+        SELECT b.id, b.party, b.item, b.qty, o.id AS order_id,
+               o.qty AS order_qty, o.ordered_on
+        FROM dbo.Bookings b LEFT JOIN dbo.Orders o ON o.booking_id=b.id
+        ORDER BY b.id DESC, o.id DESC
+    """)
+    bookings, orders = {}, []
+    for row in cur.fetchall():
+        booking = bookings.setdefault(row["id"], {
+            "id": row["id"], "party": row["party"], "item": row["item"],
+            "booked": row["qty"], "ordered": Decimal(0), "pending": row["qty"]
+        })
+        if row["order_id"]:
+            booking["ordered"] += row["order_qty"]
+            booking["pending"] -= row["order_qty"]
+            orders.append({"id": row["order_id"], "booking": row["id"], "party": row["party"],
+                           "item": row["item"], "qty": row["order_qty"], "date": row["ordered_on"]})
+    totals = {key: sum((b[key] for b in bookings.values()), Decimal(0))
+              for key in ("booked", "ordered", "pending")}
+    return {"bookings": list(bookings.values()), "orders": sorted(orders, key=lambda o: -o["id"]),
+            "totals": totals}
+
+
 if __name__ == "__main__":
     name = os.getenv("DB_NAME", "IconSteel")
     if sys.argv[1] == "init":
         initialize(name)
     else:
         try:
-            action = {"booking": booking}[sys.argv[1]]
+            action = {"booking": booking, "order": order, "dashboard": dashboard}[sys.argv[1]]
             with connect(name) as db:
                 result = action(db.cursor(), json.load(sys.stdin))
                 db.commit()
