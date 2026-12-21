@@ -33,3 +33,12 @@ With the same environment variables and a test login allowed to create and drop 
 ## How it works
 
 React renders the HTML forms and dashboard with responsive CSS. Node.js serves the page and API, Java validates positive decimal quantities, and Python uses mysql-connector-python to read and write MySQL. Each order locks its booking until the transaction finishes, so simultaneous requests cannot spend the same balance twice.
+
+## Deploy on Vercel
+
+Use a separate hosted MySQL database for a demo. The app has no login. Anyone with access can read records and place orders. Use sample data and enable deployment protection where available. Keep your Windows MySQL port private.
+
+1. Connect MySQL Workbench to your hosted MySQL server using the provider's TLS settings. Create or select the IconSteel schema, then open and run schema.sql in that schema. Use a dedicated app account with SELECT and INSERT on both tables.
+2. Import this GitHub repository into Vercel. Choose the Container preset with Dockerfile.vercel in the project root. Leave build command and output directory overrides off.
+3. Set PORT to 3000. Set DB_HOST to the provider's hostname, DB_PORT to its port, DB_NAME to IconSteel and DB_USER and DB_PASSWORD to the app credentials. If the provider uses a private certificate authority, paste its full CA certificate into DB_CA_PEM with real line breaks. Never upload private keys. Configure only the deployment environments that need these values.
+4. Deploy and check /api/dashboard. A new database should return empty bookings and orders with zero totals. Test a sample booking of 100 and order of 40. Check that 60 remain after reload.

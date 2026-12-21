@@ -64,4 +64,4 @@ createServer(async (req, res) => {
     console.error(err);
     reply(500, { error: 'Could not reach the booking service. Check the connection and reload.' });
   }
-}).listen(process.env.PORT || 3000, '127.0.0.1');
+}).listen(process.env.PORT || 3000, process.env.APP_HOST || '127.0.0.1');

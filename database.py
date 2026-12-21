@@ -10,11 +10,13 @@ import mysql.connector
 
 
 def connect(database=None, autocommit=False):
+    ca = os.getenv("DB_SSL_CA")
     return mysql.connector.connect(
         host=os.getenv("DB_HOST", "localhost"), port=int(os.getenv("DB_PORT", "3306")),
         user=os.environ["DB_USER"], password=os.environ["DB_PASSWORD"],
         database=database, autocommit=autocommit, charset="utf8mb4",
         connection_timeout=5, read_timeout=10, write_timeout=10,
+        ssl_ca=ca, ssl_verify_cert=bool(ca), ssl_verify_identity=bool(ca),
     )
 
 

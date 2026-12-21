@@ -4,3 +4,6 @@ public/app.js
 __pycache__/
 .venv/
 .env
+
+.vercel/
+.env.*

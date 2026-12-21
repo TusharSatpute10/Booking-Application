@@ -1,0 +1,14 @@
+FROM node:22-alpine3.22
+WORKDIR /app
+ENV PATH="/app/venv/bin:$PATH" APP_HOST=0.0.0.0 PORT=3000
+COPY requirements.txt package.json package-lock.json Quantity.java database.py server.js vercel-start.sh ./
+COPY src/ src/
+COPY public/index.html public/style.css public/
+RUN apk add --no-cache openjdk21-jdk python3 py3-pip ca-certificates \
+    && python3 -m venv venv \
+    && pip install --no-cache-dir -r requirements.txt \
+    && npm ci --no-audit \
+    && npm run build
+USER node
+EXPOSE 3000
+CMD ["sh", "vercel-start.sh"]
