@@ -6,31 +6,32 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-import mysql.connector
+import pymssql
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).with_name(".env"), interpolate=False)
 
 
-def connect(database=None, autocommit=False):
-    ca = os.getenv("DB_SSL_CA")
-    return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "localhost"), port=int(os.getenv("DB_PORT", "3306")),
+def connect(database, autocommit=False):
+    return pymssql.connect(
+        server=os.getenv("DB_HOST", "localhost"), port=os.getenv("DB_PORT", "1433"),
         user=os.environ["DB_USER"], password=os.environ["DB_PASSWORD"],
-        database=database, autocommit=autocommit, charset="utf8mb4",
-        connection_timeout=5, read_timeout=10, write_timeout=10,
-        ssl_ca=ca, ssl_verify_cert=bool(ca), ssl_verify_identity=bool(ca),
+        database=database, autocommit=autocommit, login_timeout=5, timeout=10,
+        as_dict=True,
     )
 
 
 def initialize(name):
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", name):
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,127}", name):
         raise ValueError("Invalid database name")
-    with connect(autocommit=True) as db:
+    with connect("master", True) as db:
         cur = db.cursor()
-        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{name}` CHARACTER SET utf8mb4")
-        db.database = name
-        schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
-        cur.execute(schema)
-        while cur.nextset():
-            pass
+        cur.execute("SELECT DB_ID(%s) AS id", (name,))
+        if cur.fetchone()["id"] is None:
+            cur.execute(f"CREATE DATABASE [{name}]")
+    with connect(name) as db:
+        db.cursor().execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        db.commit()
 
 
 def field(data, key, limit=200, required=True):
@@ -52,10 +53,11 @@ def entry_date(data):
 
 def booking(cur, data):
     cur.execute("""
-        INSERT Bookings (party, item, qty, booked_on)
+        INSERT dbo.Bookings (party, item, qty, booked_on)
+        OUTPUT inserted.id
         VALUES (%s, %s, %s, %s)
     """, (field(data, "party"), field(data, "item"), Decimal(data["qty"]), entry_date(data)))
-    return {"id": cur.lastrowid}
+    return {"id": cur.fetchone()["id"]}
 
 
 def order(cur, data):
@@ -64,27 +66,27 @@ def order(cur, data):
         raise ValueError("Select a booking.")
 
     # Lock the booking until commit so competing orders see the latest balance.
-    cur.execute("SELECT qty FROM Bookings WHERE id=%s FOR UPDATE", (int(key),))
+    cur.execute("SELECT qty FROM dbo.Bookings WITH (UPDLOCK, HOLDLOCK) WHERE id=%s", (int(key),))
     row = cur.fetchone()
     if not row:
         raise ValueError("Booking not found.")
-    cur.execute("SELECT SUM(qty) AS total FROM Orders WHERE booking_id=%s", (int(key),))
+    cur.execute("SELECT SUM(qty) AS total FROM dbo.Orders WHERE booking_id=%s", (int(key),))
     pending = row["qty"] - (cur.fetchone()["total"] or 0)
     qty = Decimal(data["qty"])
     if qty > pending:
         raise ValueError(f"Order exceeds pending quantity. Only {pending:f} remaining.")
     cur.execute("""
-        INSERT Orders (booking_id, qty, ordered_on, remarks)
-        VALUES (%s, %s, %s, %s)
+        INSERT dbo.Orders (booking_id, qty, ordered_on, remarks)
+        OUTPUT inserted.id VALUES (%s, %s, %s, %s)
     """, (int(key), qty, entry_date(data), field(data, "remarks", 500, False) or None))
-    return {"id": cur.lastrowid}
+    return {"id": cur.fetchone()["id"]}
 
 
 def dashboard(cur, data):
     cur.execute("""
         SELECT b.id, b.party, b.item, b.qty, o.id AS order_id,
                o.qty AS order_qty, o.ordered_on
-        FROM Bookings b LEFT JOIN Orders o ON o.booking_id=b.id
+        FROM dbo.Bookings b LEFT JOIN dbo.Orders o ON o.booking_id=b.id
         ORDER BY b.id DESC, o.id DESC
     """)
     bookings, orders = {}, []
@@ -112,7 +114,7 @@ if __name__ == "__main__":
         try:
             action = {"booking": booking, "order": order, "dashboard": dashboard}[sys.argv[1]]
             with connect(name) as db:
-                result = action(db.cursor(dictionary=True), json.load(sys.stdin))
+                result = action(db.cursor(), json.load(sys.stdin))
                 db.commit()
             print(json.dumps(result, default=str))
         except ValueError as error:
